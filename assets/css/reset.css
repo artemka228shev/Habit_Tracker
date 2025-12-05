@@ -1,0 +1,35 @@
+:root {
+    --primary: #bb86fc;
+    --secondary: #03dac6;
+    --accent: #ffb74d;
+    --danger: #cf6679;
+    --bg-dark: #0a0a0a;
+    --bg-card: #1a1a1a;
+    --bg-elevated: #252525;
+    --text-primary: #e0e0e0;
+    --text-secondary: #a0a0a0;
+}
+body {
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    background: var(--bg-dark);
+    color: var(--text-primary);
+    line-height: 1.6;
+    overflow-x: hidden;
+}
+a {
+    text-decoration: none;
+    color: inherit;
+}
+button {
+    border: none;
+    background: none;
+    cursor: pointer;
+    font-family: inherit;
+}
+ul, ol {
+    list-style: none;
+}
+img {
+    max-width: 100%;
+    height: auto;
+}
