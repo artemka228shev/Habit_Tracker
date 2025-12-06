@@ -127,6 +127,7 @@
                 <p>© 2025 Трекер привычек. Все данные хранятся на сервере.</p>
             </footer>
         </div>
+    <script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
     <script src="assets/js/main.js"></script>
 </body>
 </html>

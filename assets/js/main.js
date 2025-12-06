@@ -1,4 +1,60 @@
 const API_BASE = '/api/';
+
+const api = axios.create({
+    baseURL: API_BASE,
+    timeout: 10000,
+    headers: {
+        'Content-Type': 'application/json',
+        'Cache-Control': 'no-cache, no-store, must-revalidate',
+        'Pragma': 'no-cache',
+        'Expires': '0'
+    }
+});
+
+api.interceptors.request.use(config => {
+    const cacheBuster = '_=' + Date.now();
+    const separator = config.url.includes('?') ? '&' : '?';
+    config.url += separator + cacheBuster;
+    return config;
+});
+
+api.interceptors.response.use(
+    response => response.data, 
+    error => {
+        console.error(`API Error (${error.config?.url}):`, error);
+        
+        let errorMessage = 'Произошла ошибка';
+        
+        if (error.response) {
+            errorMessage = error.response.data?.error || `Ошибка сервера: ${error.response.status}`;
+        } else if (error.request) {
+            errorMessage = 'Сервер не отвечает. Проверьте подключение к интернету';
+        } else {
+            errorMessage = 'Ошибка при отправке запроса';
+        }
+        
+        showNotification(errorMessage, 'error');
+        
+        throw error;
+    }
+);
+
+async function getRequest(url, params = {}) {
+    return await api.get(url, { params });
+}
+
+async function postRequest(url, data = {}) {
+    return await api.post(url, data);
+}
+
+async function putRequest(url, data = {}) {
+    return await api.put(url, data);
+}
+
+async function deleteRequest(url) {
+    return await api.delete(url);
+}
+
 const elements = {
     habitForm: document.getElementById('habitForm'),
     habitInput: document.getElementById('habitInput'),
@@ -10,6 +66,7 @@ const elements = {
     prevMonthBtn: document.getElementById('prevMonth'),
     nextMonthBtn: document.getElementById('nextMonth')
 };
+
 const state = {
     habits: [],
     currentFilter: 'all',
@@ -18,86 +75,60 @@ const state = {
     categories: [],
     autoRefreshInterval: null
 };
+
 document.addEventListener('DOMContentLoaded', async () => {
     await init();
-    // УБИРАЕМ АВТООБНОВЛЕНИЕ - ОНО НЕ НУЖНО ПРИ AJAX
-    // startAutoRefresh();
 });
+
 async function init() {
-    await loadCategories();
-    await loadHabits();
-    await loadCompletions();
-    await loadStats();
-    renderAll();
-    setupEventListeners();
+    try {
+        await loadCategories();
+        await loadHabits();
+        await loadCompletions();
+        await loadStats();
+        renderAll();
+        setupEventListeners();
+        console.log('Приложение успешно инициализировано с Axios');
+    } catch (error) {
+        console.error('Ошибка инициализации:', error);
+        showNotification('Ошибка загрузки приложения', 'error');
+    }
 }
+
 async function renderAll() {
     renderHabits();
     renderCalendar();
 }
-async function apiRequest(url, options = {}) {
-    try {
-        // Добавляем timestamp для предотвращения кэширования
-        const cacheBuster = '_=' + Date.now();
-        const separator = url.includes('?') ? '&' : '?';
-        const cacheBustedUrl = url + separator + cacheBuster;
-        
-        const response = await fetch(API_BASE + cacheBustedUrl, {
-            headers: { 
-                'Content-Type': 'application/json',
-                'Cache-Control': 'no-cache, no-store, must-revalidate',
-                'Pragma': 'no-cache',
-                'Expires': '0'
-            },
-            ...options
-        });
-        if (!response.ok) {
-            throw new Error(`HTTP error! status: ${response.status}`);
-        }
-        return await response.json();
-    } catch (error) {
-        console.error(`API Error (${url}):`, error);
-        throw error;
-    }
-}
-async function postRequest(url, body = {}) {
-    return apiRequest(url, {
-        method: 'POST',
-        body: JSON.stringify(body)
-    });
-}
-async function putRequest(url, body = {}) {
-    return apiRequest(url, {
-        method: 'PUT',
-        body: JSON.stringify(body)
-    });
-}
-async function deleteRequest(url) {
-    return apiRequest(url, { method: 'DELETE' });
-}
+
 async function loadHabits() {
     try {
-        const data = await apiRequest('habits');
+        const data = await getRequest('habits');
         state.habits = data.success ? data.data : [];
+        console.log('Привычки загружены:', state.habits.length);
     } catch (error) {
         state.habits = [];
+        console.error('Ошибка загрузки привычек:', error);
         throw error;
     }
 }
+
 async function loadCompletions() {
     try {
-        const data = await apiRequest('completions');
+        const data = await getRequest('completions');
         if (data.success) {
             state.habitCompletions = data.data || {};
         }
+        console.log('Выполнения загружены');
     } catch (error) {
         state.habitCompletions = {};
+        console.error('Ошибка загрузки выполнений:', error);
         throw error;
     }
 }
+
 async function loadCategories() {
     try {
-        const data = await apiRequest('categories');
+        const data = await getRequest('categories');
         if (data.success) {
             state.categories = data.data;
             updateCategorySelects();
@@ -105,21 +136,26 @@ async function loadCategories() {
         } else {
             state.categories = [];
         }
+        console.log('Категории загружены:', state.categories.length);
     } catch (error) {
         state.categories = [];
+        console.error('Ошибка загрузки категорий:', error);
         throw error;
     }
 }
+
 async function loadStats() {
     try {
-        const data = await apiRequest('stats');
+        const data = await getRequest('stats');
         if (data.success) {
             updateStatsDisplay(data.data);
         }
+        console.log('Статистика загружена');
     } catch (error) {
-        console.error('Error loading stats:', error);
+        console.error('Ошибка загрузки статистики:', error);
     }
 }
+
 function updateStatsDisplay(stats) {
     const totalHabitsEl = document.getElementById('totalHabits');
     const completedTodayEl = document.getElementById('completedToday');
@@ -139,6 +175,7 @@ function updateStatsDisplay(stats) {
         renderHabitsProgressChart(stats.habitsProgress);
     }
 }
+
 function setupEventListeners() {
     elements.habitForm.addEventListener('submit', handleAddHabit);
     elements.habitsList.addEventListener('click', handleHabitActions);
@@ -150,16 +187,20 @@ function setupEventListeners() {
         }
     });
 }
+
 async function handleAddHabit(e) {
     e.preventDefault();
     const name = elements.habitInput.value.trim();
     const category = elements.habitCategory.value;
+    
     if (name.length < 2) {
         showNotification('Введите название привычки (минимум 2 символа)', 'error');
         return;
     }
+    
     try {
         const result = await postRequest('habits', { name, category });
+        
         if (result.success) {
             const newHabit = {
                 id: result.data.id,
@@ -168,37 +209,42 @@ async function handleAddHabit(e) {
                 created_at: new Date().toISOString(),
                 total_completions: 0
             };
+            
             state.habits.unshift(newHabit);
             state.habitCompletions[newHabit.id] = [];
             elements.habitInput.value = '';
-            renderAll();
             
-            // ДОБАВЛЯЕМ ОБНОВЛЕНИЕ СТАТИСТИКИ ПОСЛЕ ДОБАВЛЕНИЯ ПРИВЫЧКИ
+            renderAll();
             await loadStats();
             
-            showNotification(' Привычка добавлена!');
+            showNotification('Привычка добавлена!');
         } else {
             showNotification('Ошибка: ' + (result.error || 'Неизвестная ошибка'), 'error');
         }
     } catch (error) {
-        showNotification('Ошибка сети: ' + error.message, 'error');
+        console.error('Ошибка добавления привычки:', error);
     }
 }
+
 async function handleHabitActions(e) {
     const button = e.target.closest('button');
     if (!button) return;
+    
     const { id: habitId, action } = button.dataset;
     if (!habitId || !action) return;
+    
     const actions = {
         complete: () => completeHabit(habitId),
         delete: () => deleteHabit(habitId),
         undo: () => undoCompletion(habitId),
         edit: () => editHabit(habitId)
     };
+    
     if (actions[action]) {
         await actions[action]();
     }
 }
+
 async function completeHabit(habitId) {
     try {
         const result = await postRequest(`habits/${habitId}/complete`);
@@ -212,65 +258,69 @@ async function completeHabit(habitId) {
                 state.habitCompletions[habitId].push(today);
                 state.habitCompletions[habitId].sort();
             }
+            
             updateHabitCompletions(habitId);
             renderAll();
-            
-            // Обновляем статистику после выполнения привычки
             await loadStats();
             
-            showNotification(' Привычка выполнена!');
+            showNotification('Привычка выполнена!');
         } else {
             showNotification('Ошибка: ' + (result.error || 'Неизвестная ошибка'), 'error');
         }
     } catch (error) {
-        showNotification('Ошибка сети: ' + error.message, 'error');
+        console.error('Ошибка выполнения привычки:', error);
     }
 }
+
 async function undoCompletion(habitId) {
     try {
         const result = await deleteRequest(`habits/${habitId}/complete`);
         
         if (result.success) {
-            // Перезагружаем все данные, так как отменили последнее выполнение
             await loadCompletions();
             await loadStats();
             renderAll();
             
-            showNotification(' Выполнение отменено');
+            showNotification('↶ Выполнение отменено');
         } else {
             showNotification('Ошибка: ' + (result.error || 'Неизвестная ошибка'), 'error');
         }
     } catch (error) {
-        showNotification('Ошибка сети: ' + error.message, 'error');
+        console.error('Ошибка отмены выполнения:', error);
     }
 }
+
 async function deleteHabit(habitId) {
     if (!confirm('Удалить эту привычку?')) return;
+    
     try {
         const result = await deleteRequest(`habits/${habitId}`);
+        
         if (result.success) {
             state.habits = state.habits.filter(h => h.id != habitId);
             delete state.habitCompletions[habitId];
-            renderAll();
             
-            // ДОБАВЛЯЕМ ОБНОВЛЕНИЕ СТАТИСТИКИ ПОСЛЕ УДАЛЕНИЯ ПРИВЫЧКИ
+            renderAll();
             await loadStats();
             
-            showNotification(' Привычка удалена');
+            showNotification('Привычка удалена');
         }
     } catch (error) {
-        showNotification('Ошибка сети: ' + error.message, 'error');
+        console.error('Ошибка удаления привычки:', error);
     }
 }
+
 async function editHabit(habitId) {
     const habit = state.habits.find(h => h.id == habitId);
     if (!habit) {
         showNotification('Привычка не найдена', 'error');
         return;
     }
+    
     const modal = createModal(
         'Редактировать привычку',
-        `        <form id="editHabitForm">
+        `
+        <form id="editHabitForm">
             <div class="form-group">
                 <label>Название привычки:</label>
                 <input type="text" id="editHabitName" value="${escapeHtml(habit.name)}" required>
@@ -290,76 +340,355 @@ async function editHabit(habitId) {
         </form>
         `
     );
+    
     modal.querySelector('#editHabitForm').addEventListener('submit', async function(e) {
         e.preventDefault();
         const newName = document.getElementById('editHabitName').value.trim();
         const newCategory = document.getElementById('editHabitCategory').value;
+        
         if (newName.length < 2) {
             showNotification('Название должно содержать минимум 2 символа', 'error');
             return;
         }
+        
         try {
             const result = await putRequest('habits/' + habitId, { 
                 name: newName, 
                 category: newCategory 
             });
+            
             if (result.success) {
                 habit.name = newName;
                 habit.category = newCategory;
                 modal.remove();
-                renderAll();
                 
-                // ДОБАВЛЯЕМ ОБНОВЛЕНИЕ СТАТИСТИКИ ПОСЛЕ РЕДАКТИРОВАНИЯ ПРИВЫЧКИ
+                renderAll();
                 await loadStats();
                 
-                showNotification(' Привычка обновлена');
+                showNotification('Привычка обновлена');
             } else {
                 showNotification('Ошибка: ' + (result.error || 'Неизвестная ошибка'), 'error');
             }
         } catch (error) {
-            showNotification('Ошибка сети: ' + error.message, 'error');
+            console.error('Ошибка обновления привычки:', error);
         }
     });
 }
-function updateHabitCompletions(habitId) {
-    const habit = state.habits.find(h => h.id == habitId);
-    if (habit) {
-        habit.total_completions = (state.habitCompletions[habitId]?.length || 0);
-    }
-}
+
 function handleCategoryChange(e) {
     if (e.target.value === 'CREATE_NEW') {
         createNewCategory();
         e.target.value = '';
     }
 }
+
 function createNewCategory() {
     const name = prompt('Введите название новой категории:');
     if (!name || name.trim().length < 2) {
         if (name) showNotification('Название должно содержать минимум 2 символа', 'error');
         return;
     }
-    const icon = '📌';
+    
+    const icon = 'Категория';
     const color = '#' + Math.floor(Math.random()*16777215).toString(16).padStart(6, '0');
     addCategory(name.trim(), icon, color);
 }
+
 async function addCategory(name, icon, color) {
     try {
         const result = await postRequest('categories', { name, color, icon });
+        
         if (result.success) {
             await loadCategories();
-            showNotification('✅ Категория добавлена!');
+            showNotification('Категория добавлена!');
         } else {
             showNotification('Ошибка: ' + (result.error || 'Неизвестная ошибка'), 'error');
         }
     } catch (error) {
-        showNotification('Ошибка сети: ' + error.message, 'error');
+        console.error('Ошибка добавления категории:', error);
     }
 }
+
+function updateHabitCompletions(habitId) {
+    const habit = state.habits.find(h => h.id == habitId);
+    if (habit) {
+        habit.total_completions = (state.habitCompletions[habitId]?.length || 0);
+    }
+}
+
+function handleFilter(e) {
+    const allFilterButtons = document.querySelectorAll('.filter-btn');
+    allFilterButtons.forEach(btn => btn.classList.remove('active'));
+    e.target.classList.add('active');
+    state.currentFilter = e.target.dataset.filter;
+    renderHabits();
+}
+
+function renderHabits() {
+    elements.habitsList.innerHTML = '';
+    
+    const filteredHabits = state.habits.filter(habit => {
+        if (state.currentFilter === 'all') return true;
+        if (state.currentFilter === 'today') return !isHabitCompletedToday(habit.id);
+        return habit.category === state.currentFilter;
+    });
+    
+    if (filteredHabits.length === 0) {
+        elements.habitsList.innerHTML = '<div class="empty-state">Нет привычек для отображения</div>';
+        return;
+    }
+    
+    elements.habitsList.innerHTML = filteredHabits.map(habit => {
+        const isTodayCompleted = isHabitCompletedToday(habit.id);
+        const completionRate = calculateCompletionRate(habit);
+        const streak = calculateCurrentStreak(habit.id);
+        const totalCompletions = getHabitCompletionsCount(habit.id);
+        
+        return `
+            <div class="habit-card ${habit.category}">
+                <div class="habit-card-content">
+                    <div class="habit-header">
+                        <span class="habit-category-badge">${getCategoryName(habit.category)}</span>
+                        <span class="streak-badge">${streak} дн.</span>
+                    </div>
+                    <h3 class="habit-name">${escapeHtml(habit.name)}</h3>
+                    <div class="habit-stats">
+                        <div>Выполнено: <span class="count">${totalCompletions}</span> дней</div>
+                        <div>Эффективность: <span class="count">${completionRate}%</span></div>
+                    </div>
+                    <div class="progress-bar">
+                        <div class="progress-fill" style="width: ${completionRate}%"></div>
+                    </div>
+                </div>
+                <div class="habit-actions">
+                    ${isTodayCompleted 
+                        ? `<button class="action-btn undo-btn" data-id="${habit.id}" data-action="undo">Отменить</button>`
+                        : `<button class="action-btn complete-btn" data-id="${habit.id}" data-action="complete">Выполнить сегодня</button>`
+                    }
+                    <button class="action-btn edit-btn" data-id="${habit.id}" data-action="edit" title="Редактировать">Ред.</button>
+                    <button class="action-btn delete-btn" data-id="${habit.id}" data-action="delete" title="Удалить">Удал.</button>
+                </div>
+            </div>
+        `;
+    }).join('');
+}
+
+function renderCalendar() {
+    const year = state.currentDate.getFullYear();
+    const month = state.currentDate.getMonth();
+    
+    elements.currentMonthEl.textContent = state.currentDate.toLocaleDateString('ru-RU', { 
+        month: 'long', 
+        year: 'numeric' 
+    });
+    
+    const firstDay = new Date(year, month, 1);
+    const lastDay = new Date(year, month + 1, 0);
+    const daysInMonth = lastDay.getDate();
+    const firstDayOfWeek = (firstDay.getDay() + 6) % 7;
+    
+    let calendarHTML = '';
+    
+    for (let i = 0; i < firstDayOfWeek; i++) {
+        calendarHTML += '<div class="calendar-day empty"></div>';
+    }
+    
+    for (let day = 1; day <= daysInMonth; day++) {
+        const dateStr = `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+        const completedCount = getCompletedHabitsForDate(dateStr);
+        const isToday = dateStr === getTodayDate();
+        const completionRate = state.habits.length > 0 ? (completedCount / state.habits.length) * 100 : 0;
+        
+        let statusClass = '';
+        if (completionRate === 100) statusClass = 'perfect';
+        else if (completionRate >= 50) statusClass = 'good';
+        else if (completionRate > 0) statusClass = 'partial';
+        
+        const activityClass = completedCount >= state.habits.length * 0.8 && state.habits.length > 0 ? 'high-activity' : '';
+        
+        calendarHTML += `
+            <div class="calendar-day ${isToday ? 'today' : ''} ${activityClass}" 
+                 title="${dateStr}: ${completedCount} из ${state.habits.length} привычек выполнено">
+                <span class="date">${day}</span>
+                <div class="day-status ${statusClass}">
+                    ${completedCount > 0 ? completedCount : ''}
+                </div>
+            </div>
+        `;
+    }
+    
+    elements.calendarGrid.innerHTML = calendarHTML;
+}
+
+function changeMonth(direction) {
+    state.currentDate.setMonth(state.currentDate.getMonth() + direction);
+    renderCalendar();
+}
+
+function updateCategorySelects() {
+    if (!elements.habitCategory) return;
+    
+    elements.habitCategory.innerHTML = state.categories.map(category => 
+        `<option value="${category.name}" style="color: ${category.color}">${category.name}</option>`
+    ).join('') + `
+        <option value="CREATE_NEW" style="color: #03dac6; font-weight: bold;">
+            + Создать новую категорию
+        </option>
+    `;
+    
+    elements.habitCategory.addEventListener('change', handleCategoryChange);
+}
+
+function updateCategoryFilters() {
+    const filterControls = document.querySelector('.filter-controls');
+    if (!filterControls) return;
+    
+    const existingCategoryFilters = filterControls.querySelectorAll('.filter-btn[data-category]');
+    existingCategoryFilters.forEach(btn => btn.remove());
+    
+    const existingManagementBtn = filterControls.querySelector('.category-management-btn');
+    if (existingManagementBtn) {
+        existingManagementBtn.remove();
+    }
+    
+    const managementBtn = document.createElement('button');
+    managementBtn.className = 'filter-btn category-management-btn';
+    managementBtn.innerHTML = 'Управление';
+    managementBtn.title = 'Управление категориями';
+    managementBtn.addEventListener('click', showCategoryManagement);
+    filterControls.appendChild(managementBtn);
+    
+    state.categories.forEach(category => {
+        const btn = document.createElement('button');
+        btn.className = 'filter-btn';
+        btn.dataset.filter = category.name;
+        btn.dataset.category = 'true';
+        btn.textContent = category.name;
+        btn.style.borderColor = category.color;
+        filterControls.insertBefore(btn, managementBtn);
+    });
+}
+
+function getHabitCompletionsCount(habitId) {
+    return (state.habitCompletions[habitId]?.length || 0);
+}
+
+function isHabitCompletedToday(habitId) {
+    const today = getTodayDate();
+    const completions = state.habitCompletions[habitId] || [];
+    return completions.includes(today);
+}
+
+function getCompletedHabitsForDate(date) {
+    return state.habits.reduce((count, habit) => 
+        count + (state.habitCompletions[habit.id]?.includes(date) ? 1 : 0), 0
+    );
+}
+
+function calculateCompletionRate(habit) {
+    const totalCompletions = getHabitCompletionsCount(habit.id);
+    if (!habit.created_at || totalCompletions === 0) {
+        return 0;
+    }
+    
+    const createdDate = new Date(habit.created_at);
+    const today = new Date();
+    const daysSinceCreation = Math.max(1, Math.ceil((today - createdDate) / (1000 * 60 * 60 * 24)));
+    
+    return Math.min(100, Math.round((totalCompletions / daysSinceCreation) * 100));
+}
+
+function calculateCurrentStreak(habitId) {
+    const completions = state.habitCompletions[habitId];
+    if (!completions || completions.length === 0) return 0;
+    
+    const dates = [...completions].sort().reverse();
+    let streak = 0;
+    const today = new Date();
+    let checkingDate = new Date(today);
+    
+    for (let i = 0; i < dates.length; i++) {
+        const habitDate = new Date(dates[i]);
+        const expectedDate = new Date(checkingDate);
+        
+        if (habitDate.toISOString().split('T')[0] === expectedDate.toISOString().split('T')[0]) {
+            streak++;
+            checkingDate.setDate(checkingDate.getDate() - 1);
+        } else {
+            break;
+        }
+    }
+    
+    return streak;
+}
+
+function getCategoryName(category) {
+    const categoryObj = state.categories.find(cat => cat.name === category);
+    return categoryObj ? categoryObj.name : category;
+}
+
+function getTodayDate() {
+    const now = new Date();
+    const year = now.getFullYear();
+    const month = String(now.getMonth() + 1).padStart(2, '0');
+    const day = String(now.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
+}
+
+function escapeHtml(unsafe) {
+    return unsafe
+        .replace(/&/g, "&")
+        .replace(/</g, "<")
+        .replace(/>/g, ">")
+        .replace(/"/g, "\"")
+        .replace(/'/g, "'");
+}
+
+function createModal(title, content) {
+    const modal = document.createElement('div');
+    modal.className = 'modal show';
+    modal.innerHTML = `
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>${title}</h3>
+                <button class="close-btn" onclick="this.closest('.modal').remove()">×</button>
+            </div>
+            <div class="modal-body">${content}</div>
+        </div>
+    `;
+    document.body.appendChild(modal);
+    return modal;
+}
+
+function showNotification(message, type = 'success') {
+    const notification = document.createElement('div');
+    notification.className = `notification ${type}`;
+    notification.textContent = message;
+    notification.style.cssText = `
+        position: fixed;
+        top: 20px;
+        right: 20px;
+        background: ${type === 'error' ? '#cf6679' : '#03dac6'};
+        color: #121212;
+        padding: 15px 25px;
+        border-radius: 10px;
+        z-index: 1000;
+        font-weight: bold;
+        animation: slideIn 0.3s ease;
+    `;
+    document.body.appendChild(notification);
+    
+    setTimeout(() => {
+        notification.style.animation = 'slideOut 0.3s ease';
+        setTimeout(() => notification.remove(), 300);
+    }, 3000);
+}
+
 function showCategoryManagement() {
     const modal = createModal(
         'Управление категориями',
-        `        <div class="categories-list">
+        `
+        <div class="categories-list">
             ${state.categories.map(category => `
                 <div class="category-item" data-id="${category.id}">
                     <div class="category-info">
@@ -378,10 +707,12 @@ function showCategoryManagement() {
         </div>
         `
     );
+    
     modal.querySelector('.add-category-btn').addEventListener('click', () => {
         modal.remove();
         createNewCategory();
     });
+    
     modal.querySelectorAll('.edit-category-btn').forEach(btn => {
         btn.addEventListener('click', () => {
             const categoryId = btn.dataset.id;
@@ -389,6 +720,7 @@ function showCategoryManagement() {
             editCategory(categoryId);
         });
     });
+    
     modal.querySelectorAll('.delete-category-btn').forEach(btn => {
         btn.addEventListener('click', () => {
             const categoryId = btn.dataset.id;
@@ -400,18 +732,22 @@ function showCategoryManagement() {
         });
     });
 }
+
 function getHabitsCountByCategory(categoryName) {
     return state.habits.filter(habit => habit.category === categoryName).length;
 }
+
 async function editCategory(categoryId) {
     const category = state.categories.find(c => c.id == categoryId);
     if (!category) {
         showNotification('Категория не найдена', 'error');
         return;
     }
+    
     const modal = createModal(
         'Редактировать категорию',
-        `        <form id="editCategoryForm">
+        `
+        <form id="editCategoryForm">
             <div class="form-group">
                 <label>Название категории:</label>
                 <input type="text" id="editCategoryName" value="${category.name}" required>
@@ -427,20 +763,24 @@ async function editCategory(categoryId) {
         </form>
         `
     );
+    
     modal.querySelector('#editCategoryForm').addEventListener('submit', async function(e) {
         e.preventDefault();
         const newName = document.getElementById('editCategoryName').value.trim();
         const newColor = document.getElementById('editCategoryColor').value;
+        
         if (newName.length < 2) {
             showNotification('Название должно содержать минимум 2 символа', 'error');
             return;
         }
+        
         try {
             const result = await putRequest('categories/' + categoryId, { 
                 name: newName, 
                 color: newColor, 
                 icon: '📌' 
             });
+            
             if (result.success) {
                 await loadCategories();
                 state.habits.forEach(habit => {
@@ -448,331 +788,55 @@ async function editCategory(categoryId) {
                         habit.category = newName;
                     }
                 });
+                
                 modal.remove();
                 renderHabits();
-                showNotification('✎ Категория обновлена');
+                showNotification('Категория обновлена');
             } else {
                 showNotification('Ошибка: ' + (result.error || 'Неизвестная ошибка'), 'error');
             }
         } catch (error) {
-            showNotification('Ошибка сети: ' + error.message, 'error');
+            console.error('Ошибка обновления категории:', error);
         }
     });
 }
+
 async function deleteCategory(categoryId) {
     const category = state.categories.find(c => c.id == categoryId);
     if (!category) {
         showNotification('Категория не найдена', 'error');
         return;
     }
+    
     try {
         const result = await deleteRequest('categories/' + categoryId);
+        
         if (result.success) {
             await loadCategories();
             renderHabits();
-            showNotification('🗑 Категория удалена');
+            showNotification('Категория удалена');
         } else {
             showNotification('Ошибка: ' + (result.error || 'Неизвестная ошибка'), 'error');
         }
     } catch (error) {
-        showNotification('Ошибка сети: ' + error.message, 'error');
+        console.error('Ошибка удаления категории:', error);
     }
 }
-function handleFilter(e) {
-    const allFilterButtons = document.querySelectorAll('.filter-btn');
-    allFilterButtons.forEach(btn => btn.classList.remove('active'));
-    e.target.classList.add('active');
-    state.currentFilter = e.target.dataset.filter;
-    renderHabits();
-}
-function renderHabits() {
-    elements.habitsList.innerHTML = '';
-    const filteredHabits = state.habits.filter(habit => {
-        if (state.currentFilter === 'all') return true;
-        if (state.currentFilter === 'today') return !isHabitCompletedToday(habit.id);
-        return habit.category === state.currentFilter;
-    });
-    if (filteredHabits.length === 0) {
-        elements.habitsList.innerHTML = '<div class="empty-state">Нет привычек для отображения</div>';
-        return;
-    }
-    
-    elements.habitsList.innerHTML = filteredHabits.map(habit => {
-        const isTodayCompleted = isHabitCompletedToday(habit.id);
-        const completionRate = calculateCompletionRate(habit);
-        const streak = calculateCurrentStreak(habit.id);
-        const totalCompletions = getHabitCompletionsCount(habit.id);
-        return `
-            <div class="habit-card ${habit.category}">
-                <div class="habit-card-content">
-                    <div class="habit-header">
-                        <span class="habit-category-badge">${getCategoryName(habit.category)}</span>
-                        <span class="streak-badge">${streak} 🔥</span>
-                    </div>
-                    <h3 class="habit-name">${escapeHtml(habit.name)}</h3>
-                    <div class="habit-stats">
-                        <div>Выполнено: <span class="count">${totalCompletions}</span> дней</div>
-                        <div>Эффективность: <span class="count">${completionRate}%</span></div>
-                    </div>
-                    <div class="progress-bar">
-                        <div class="progress-fill" style="width: ${completionRate}%"></div>
-                    </div>
-                </div>
-                <div class="habit-actions">
-                    ${isTodayCompleted 
-                        ? `<button class="action-btn undo-btn" data-id="${habit.id}" data-action="undo">↶ Отменить</button>`
-                        : `<button class="action-btn complete-btn" data-id="${habit.id}" data-action="complete">Выполнить сегодня</button>`
-                    }
-                    <button class="action-btn edit-btn" data-id="${habit.id}" data-action="edit" title="Редактировать">✎</button>
-                    <button class="action-btn delete-btn" data-id="${habit.id}" data-action="delete" title="Удалить">🗑</button>
-                </div>
-            </div>
-        `;
-    }).join('');
-}
-function renderCalendar() {
-    const year = state.currentDate.getFullYear();
-    const month = state.currentDate.getMonth();
-    elements.currentMonthEl.textContent = state.currentDate.toLocaleDateString('ru-RU', { 
-        month: 'long', 
-        year: 'numeric' 
-    });
-    const firstDay = new Date(year, month, 1);
-    const lastDay = new Date(year, month + 1, 0);
-    const daysInMonth = lastDay.getDate();
-    const firstDayOfWeek = (firstDay.getDay() + 6) % 7;
-    let calendarHTML = '';
-    for (let i = 0; i < firstDayOfWeek; i++) {
-        calendarHTML += '<div class="calendar-day empty"></div>';
-    }
-    for (let day = 1; day <= daysInMonth; day++) {
-        const dateStr = `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
-        const completedCount = getCompletedHabitsForDate(dateStr);
-        const isToday = dateStr === getTodayDate();
-        const completionRate = state.habits.length > 0 ? (completedCount / state.habits.length) * 100 : 0;
-        let statusClass = '';
-        if (completionRate === 100) statusClass = 'perfect';
-        else if (completionRate >= 50) statusClass = 'good';
-        else if (completionRate > 0) statusClass = 'partial';
-        const activityClass = completedCount >= state.habits.length * 0.8 && state.habits.length > 0 ? 'high-activity' : '';
-        calendarHTML += `
-            <div class="calendar-day ${isToday ? 'today' : ''} ${activityClass}" 
-                 title="${dateStr}: ${completedCount} из ${state.habits.length} привычек выполнено">
-                <span class="date">${day}</span>
-                <div class="day-status ${statusClass}">
-                    ${completedCount > 0 ? completedCount : ''}
-                </div>
-            </div>
-        `;
-    }
-    elements.calendarGrid.innerHTML = calendarHTML;
-}
-function changeMonth(direction) {
-    state.currentDate.setMonth(state.currentDate.getMonth() + direction);
-    renderCalendar();
-}
-function updateCategorySelects() {
-    if (!elements.habitCategory) return;
-    elements.habitCategory.innerHTML = state.categories.map(category => 
-        `<option value="${category.name}" style="color: ${category.color}">${category.name}</option>`
-    ).join('') + `
-        <option value="CREATE_NEW" style="color: #03dac6; font-weight: bold;">
-            + Создать новую категорию
-        </option>
-    `;
-    elements.habitCategory.addEventListener('change', handleCategoryChange);
-}
-function updateCategoryFilters() {
-    const filterControls = document.querySelector('.filter-controls');
-    if (!filterControls) return;
-    const existingCategoryFilters = filterControls.querySelectorAll('.filter-btn[data-category]');
-    existingCategoryFilters.forEach(btn => btn.remove());
-    const existingManagementBtn = filterControls.querySelector('.category-management-btn');
-    if (existingManagementBtn) {
-        existingManagementBtn.remove();
-    }
-    const managementBtn = document.createElement('button');
-    managementBtn.className = 'filter-btn category-management-btn';
-    managementBtn.innerHTML = '⚙️';
-    managementBtn.title = 'Управление категориями';
-    managementBtn.setAttribute('data-listener-added', 'true');
-    managementBtn.addEventListener('click', showCategoryManagement);
-    filterControls.appendChild(managementBtn);
-    state.categories.forEach(category => {
-        const btn = document.createElement('button');
-        btn.className = 'filter-btn';
-        btn.dataset.filter = category.name;
-        btn.dataset.category = 'true';
-        btn.textContent = category.name;
-        btn.style.borderColor = category.color;
-        filterControls.insertBefore(btn, managementBtn);
-    });
-}
-function getHabitCompletionsCount(habitId) {
-    return (state.habitCompletions[habitId]?.length || 0);
-}
-function isHabitCompletedToday(habitId) {
-    const today = getTodayDate();
-    const completions = state.habitCompletions[habitId] || [];
-    return completions.includes(today);
-}
-function getCompletedHabitsForDate(date) {
-    return state.habits.reduce((count, habit) => 
-        count + (state.habitCompletions[habit.id]?.includes(date) ? 1 : 0), 0
-    );
-}
-function calculateCompletionRate(habit) {
-    const totalCompletions = getHabitCompletionsCount(habit.id);
-    if (!habit.created_at || totalCompletions === 0) {
-        return 0;
-    }
-    const createdDate = new Date(habit.created_at);
-    const today = new Date();
-    const daysSinceCreation = Math.max(1, Math.ceil((today - createdDate) / (1000 * 60 * 60 * 24)));
-    return Math.min(100, Math.round((totalCompletions / daysSinceCreation) * 100));
-}
-function calculateCurrentStreak(habitId) {
-    const completions = state.habitCompletions[habitId];
-    if (!completions || completions.length === 0) return 0;
-    const dates = [...completions].sort().reverse();
-    let streak = 0;
-    const today = new Date();
-    let checkingDate = new Date(today);
-    for (let i = 0; i < dates.length; i++) {
-        const habitDate = new Date(dates[i]);
-        const expectedDate = new Date(checkingDate);
-        if (habitDate.toISOString().split('T')[0] === expectedDate.toISOString().split('T')[0]) {
-            streak++;
-            checkingDate.setDate(checkingDate.getDate() - 1);
-        } else {
-            break;
-        }
-    }
-    return streak;
-}
-function calculateOverallCurrentStreak() {
-    if (state.habits.length === 0) return 0;
-    let streak = 0;
-    let checkingDate = new Date();
-    while (true) {
-        const dateStr = checkingDate.toISOString().split('T')[0];
-        const completedCount = getCompletedHabitsForDate(dateStr);
-        if (completedCount === state.habits.length && state.habits.length > 0) {
-            streak++;
-            checkingDate.setDate(checkingDate.getDate() - 1);
-        } else {
-            break;
-        }
-    }
-    return streak;
-}
-function calculateOverallLongestStreak() {
-    if (state.habits.length === 0) return 0;
-    let longestStreak = 0;
-    let currentStreak = 0;
-    const allDates = new Set();
-    state.habits.forEach(habit => {
-        state.habitCompletions[habit.id]?.forEach(date => {
-            allDates.add(date);
-        });
-    });
-    const sortedDates = Array.from(allDates).sort();
-    sortedDates.forEach(date => {
-        const completedCount = getCompletedHabitsForDate(date);
-        if (completedCount === state.habits.length) {
-            currentStreak++;
-            longestStreak = Math.max(longestStreak, currentStreak);
-        } else {
-            currentStreak = 0;
-        }
-    });
-    return longestStreak;
-}
-function getCategoryName(category) {
-    const categoryObj = state.categories.find(cat => cat.name === category);
-    return categoryObj ? categoryObj.name : category;
-}
-function getTodayDate() {
-    // Используем ЛОКАЛЬНУЮ дату, как сервер
-    const now = new Date();
-    const year = now.getFullYear();
-    const month = String(now.getMonth() + 1).padStart(2, '0');
-    const day = String(now.getDate()).padStart(2, '0');
-    return `${year}-${month}-${day}`;
-}
-function escapeHtml(unsafe) {
-    return unsafe
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;")
-        .replace(/'/g, "&#039;");
-}
-function createModal(title, content) {
-    const modal = document.createElement('div');
-    modal.className = 'modal show';
-    modal.innerHTML = `
-        <div class="modal-content">
-            <div class="modal-header">
-                <h3>${title}</h3>
-                <button class="close-btn" onclick="this.closest('.modal').remove()">&times;</button>
-            </div>
-            <div class="modal-body">${content}</div>
-        </div>
-    `;
-    document.body.appendChild(modal);
-    return modal;
-}
-function showNotification(message, type = 'success') {
-    const notification = document.createElement('div');
-    notification.className = `notification ${type}`;
-    notification.textContent = message;
-    notification.style.cssText = `
-        position: fixed;
-        top: 20px;
-        right: 20px;
-        background: ${type === 'error' ? '#cf6679' : '#03dac6'};
-        color: #121212;
-        padding: 15px 25px;
-        border-radius: 10px;
-        z-index: 1000;
-        font-weight: bold;
-        animation: slideIn 0.3s ease;
-    `;
-    document.body.appendChild(notification);
-    setTimeout(() => {
-        notification.style.animation = 'slideOut 0.3s ease';
-        setTimeout(() => notification.remove(), 300);
-    }, 3000);
-}
-if (!document.querySelector('#app-styles')) {
-    const styleSheet = document.createElement('style');
-    styleSheet.id = 'app-styles';
-    styleSheet.textContent = `
-        .empty-state {
-            text-align: center;
-            color: #a0a0a0;
-            font-style: italic;
-            padding: 60px 20px;
-            background: rgba(255, 255, 255, 0.05);
-            border-radius: 20px;
-            border: 2px dashed rgba(255, 255, 255, 0.1);
-            grid-column: 1 / -1;
-        }
-    `;
-    document.head.appendChild(styleSheet);
-}
+
 function renderWeekChart(weekData) {
     const weekChartEl = document.getElementById('weekChart');
     if (!weekChartEl) return;
+    
     const dayNames = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'];
     const dayKeys = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'];
     const maxValue = Math.max(...Object.values(weekData));
-    const maxHeight = 150; // максимальная высота столбца в пикселях
+    const maxHeight = 150; 
+    
     let chartHTML = '<div class="week-chart-bars">';
     dayKeys.forEach((day, index) => {
         const value = weekData[day] || 0;
         const height = maxValue > 0 ? (value / maxValue) * maxHeight : 0;
+        
         chartHTML += `
             <div class="chart-bar-container">
                 <div class="chart-bar" style="height: ${height}px; background: var(--primary);"></div>
@@ -782,7 +846,9 @@ function renderWeekChart(weekData) {
         `;
     });
     chartHTML += '</div>';
+    
     weekChartEl.innerHTML = chartHTML;
+    
     if (!document.querySelector('#chart-styles')) {
         const chartStyle = document.createElement('style');
         chartStyle.id = 'chart-styles';
@@ -826,17 +892,21 @@ function renderWeekChart(weekData) {
         document.head.appendChild(chartStyle);
     }
 }
+
 function renderHabitsProgressChart(habitsProgress) {
     const habitsProgressEl = document.getElementById('habitsProgress');
     if (!habitsProgressEl) return;
+    
     if (!habitsProgress || habitsProgress.length === 0) {
         habitsProgressEl.innerHTML = '<div class="no-data">Нет данных для отображения</div>';
         return;
     }
+    
     let chartHTML = '<div class="habits-progress-list">';
     habitsProgress.forEach(habit => {
         const completionRate = habit.completionRate || 0;
         const currentStreak = habit.currentStreak || 0;
+        
         chartHTML += `
             <div class="habit-progress-item">
                 <div class="habit-progress-header">
@@ -847,14 +917,16 @@ function renderHabitsProgressChart(habitsProgress) {
                     <div class="habit-progress-fill" style="width: ${completionRate}%; background: var(--secondary);"></div>
                 </div>
                 <div class="habit-progress-stats">
-                    <span class="streak-info">🔥 ${currentStreak} дн.</span>
+                    <span class="streak-info">Серия: ${currentStreak} дн.</span>
                     <span class="completions-info">${habit.totalCompletions} выполнений</span>
                 </div>
             </div>
         `;
     });
     chartHTML += '</div>';
+    
     habitsProgressEl.innerHTML = chartHTML;
+    
     if (!document.querySelector('#progress-styles')) {
         const progressStyle = document.createElement('style');
         progressStyle.id = 'progress-styles';
@@ -954,3 +1026,23 @@ function renderHabitsProgressChart(habitsProgress) {
         document.head.appendChild(progressStyle);
     }
 }
+
+if (!document.querySelector('#app-styles')) {
+    const styleSheet = document.createElement('style');
+    styleSheet.id = 'app-styles';
+    styleSheet.textContent = `
+        .empty-state {
+            text-align: center;
+            color: #a0a0a0;
+            font-style: italic;
+            padding: 60px 20px;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 20px;
+            border: 2px dashed rgba(255, 255, 255, 0.1);
+            grid-column: 1 / -1;
+        }
+    `;
+    document.head.appendChild(styleSheet);
+}
+
+console.log('main.js загружен с улучшенной обработкой AJAX через Axios');
