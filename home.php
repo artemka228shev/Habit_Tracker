@@ -10,6 +10,8 @@
     <link rel="shortcut icon" type="image/png" href="assets/images/Habit Tracker.png">
     <link rel="stylesheet" href="assets/css/reset.css">
     <link rel="stylesheet" href="assets/css/home.css">
+    <!-- Font Awesome иконки -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 </head>
 <body class="home-page">
     <div class="home-particles" id="particles"></div>
@@ -69,26 +71,26 @@
                     <div class="home-phone-screen">
                         <div class="home-app-header">
                             <div class="home-app-stats">
-                                <span>🔥 7 дней</span>
-                                <span>✅ 12/15</span>
+                                <span><i class="fas fa-fire"></i> 7 дней</span>
+                                <span><i class="fas fa-check"></i> 12/15</span>
                             </div>
                         </div>
                         <div class="home-habits-list">
                             <div class="home-habit-item completed">
                                 <span>Утренняя зарядка</span>
-                                <div class="home-habit-check">✓</div>
+                                <div class="home-habit-check"><i class="fas fa-check"></i></div>
                             </div>
                             <div class="home-habit-item completed">
                                 <span>Чтение 30 мин</span>
-                                <div class="home-habit-check">✓</div>
+                                <div class="home-habit-check"><i class="fas fa-check"></i></div>
                             </div>
                             <div class="home-habit-item">
                                 <span>Медитация</span>
-                                <div class="home-habit-check">○</div>
+                                <div class="home-habit-check"><i class="far fa-circle"></i></div>
                             </div>
                             <div class="home-habit-item">
                                 <span>Прогулка</span>
-                                <div class="home-habit-check">○</div>
+                                <div class="home-habit-check"><i class="far fa-circle"></i></div>
                             </div>
                         </div>
                         <div class="home-calendar-preview">
@@ -112,32 +114,32 @@
             <h2 class="home-section-title">Возможности трекера</h2>
             <div class="home-features-grid">
                 <div class="home-feature-card">
-                    <div class="home-feature-icon">📊</div>
+                    <div class="home-feature-icon"><i class="fas fa-chart-bar"></i></div>
                     <h3>Детальная статистика</h3>
                     <p>Отслеживайте прогресс по дням, неделям и месяцам. Анализируйте свои успехи и находите точки роста.</p>
                 </div>
                 <div class="home-feature-card">
-                    <div class="home-feature-icon">📅</div>
+                    <div class="home-feature-icon"><i class="fas fa-calendar"></i></div>
                     <h3>Умный календарь</h3>
                     <p>Визуализируйте свои достижения с помощью цветного календаря. Видите всю историю выполнения привычек.</p>
                 </div>
                 <div class="home-feature-card">
-                    <div class="home-feature-icon">🔥</div>
+                    <div class="home-feature-icon"><i class="fas fa-fire"></i></div>
                     <h3>Система серий</h3>
                     <p>Не прерывайте цепочку! Система серий мотивирует сохранять последовательность в выполнении привычек.</p>
                 </div>
                 <div class="home-feature-card">
-                    <div class="home-feature-icon">🎯</div>
+                    <div class="home-feature-icon"><i class="fas fa-bullseye"></i></div>
                     <h3>Категории целей</h3>
                     <p>Организуйте привычки по категориям: здоровье, спорт, учеба, работа и другие.</p>
                 </div>
                 <div class="home-feature-card">
-                    <div class="home-feature-icon">📱</div>
+                    <div class="home-feature-icon"><i class="fas fa-mobile-alt"></i></div>
                     <h3>Полная синхронизация</h3>
-                    <p>Доступ к вашим данным с любого устройства. Все securely хранится в облаке.</p>
+                    <p>Доступ к вашим данным с любого устройства. Все безопасно хранится в облаке.</p>
                 </div>
                 <div class="home-feature-card">
-                    <div class="home-feature-icon">💪</div>
+                    <div class="home-feature-icon"><i class="fas fa-trophy"></i></div>
                     <h3>Мотивация</h3>
                     <p>Уведомления, достижения и визуальный прогресс помогут не сбиться с пути.</p>
                 </div>

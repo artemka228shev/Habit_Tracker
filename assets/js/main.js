@@ -179,6 +179,8 @@ function updateStatsDisplay(stats) {
 function setupEventListeners() {
     elements.habitForm.addEventListener('submit', handleAddHabit);
     elements.habitsList.addEventListener('click', handleHabitActions);
+    elements.prevMonthBtn.innerHTML = '<i class="fas fa-chevron-left"></i>';
+    elements.nextMonthBtn.innerHTML = '<i class="fas fa-chevron-right"></i>';
     elements.prevMonthBtn.addEventListener('click', () => changeMonth(-1));
     elements.nextMonthBtn.addEventListener('click', () => changeMonth(1));
     document.addEventListener('click', function(e) {
@@ -320,22 +322,22 @@ async function editHabit(habitId) {
     const modal = createModal(
         'Редактировать привычку',
         `
-        <form id="editHabitForm">
+        <form id="editHabitForm" style="max-width: 400px;">
             <div class="form-group">
                 <label>Название привычки:</label>
-                <input type="text" id="editHabitName" value="${escapeHtml(habit.name)}" required>
+                <input type="text" id="editHabitName" value="${escapeHtml(habit.name)}" required style="width: 100%; padding: 8px; box-sizing: border-box;">
             </div>
             <div class="form-group">
                 <label>Категория:</label>
-                <select id="editHabitCategory">
+                <select id="editHabitCategory" style="width: 100%; padding: 8px; box-sizing: border-box;">
                     ${state.categories.map(category => 
                         `<option value="${category.name}" ${category.name === habit.category ? 'selected' : ''} style="color: ${category.color}">${category.name}</option>`
                     ).join('')}
                 </select>
             </div>
-            <div class="form-actions">
-                <button type="button" onclick="this.closest('.modal').remove()">Отмена</button>
-                <button type="submit">Сохранить</button>
+            <div class="form-actions" style="display: flex; gap: 10px; justify-content: flex-end; margin-top: 15px;">
+                <button type="button" onclick="this.closest('.modal').remove()" style="padding: 8px 16px;">Отмена</button>
+                <button type="submit" style="padding: 8px 16px;">Сохранить</button>
             </div>
         </form>
         `
@@ -389,7 +391,7 @@ function createNewCategory() {
         return;
     }
     
-    const icon = 'Категория';
+    const icon = '<i class="fas fa-folder"></i> Категория';
     const color = '#' + Math.floor(Math.random()*16777215).toString(16).padStart(6, '0');
     addCategory(name.trim(), icon, color);
 }
@@ -449,7 +451,7 @@ function renderHabits() {
                 <div class="habit-card-content">
                     <div class="habit-header">
                         <span class="habit-category-badge">${getCategoryName(habit.category)}</span>
-                        <span class="streak-badge">${streak} дн.</span>
+                        <span class="streak-badge"><i class="fas fa-fire"></i> ${streak} дн.</span>
                     </div>
                     <h3 class="habit-name">${escapeHtml(habit.name)}</h3>
                     <div class="habit-stats">
@@ -462,11 +464,11 @@ function renderHabits() {
                 </div>
                 <div class="habit-actions">
                     ${isTodayCompleted 
-                        ? `<button class="action-btn undo-btn" data-id="${habit.id}" data-action="undo">Отменить</button>`
-                        : `<button class="action-btn complete-btn" data-id="${habit.id}" data-action="complete">Выполнить сегодня</button>`
+                        ? `<button class="action-btn undo-btn" data-id="${habit.id}" data-action="undo"><i class="fas fa-undo"></i> Отменить</button>`
+                        : `<button class="action-btn complete-btn" data-id="${habit.id}" data-action="complete"><i class="fas fa-check"></i> Выполнить сегодня</button>`
                     }
-                    <button class="action-btn edit-btn" data-id="${habit.id}" data-action="edit" title="Редактировать">Ред.</button>
-                    <button class="action-btn delete-btn" data-id="${habit.id}" data-action="delete" title="Удалить">Удал.</button>
+                    <button class="action-btn edit-btn" data-id="${habit.id}" data-action="edit" title="Редактировать"><i class="fas fa-edit"></i> Ред.</button>
+                    <button class="action-btn delete-btn" data-id="${habit.id}" data-action="delete" title="Удалить"><i class="fas fa-trash"></i> Удал.</button>
                 </div>
             </div>
         `;
@@ -553,7 +555,7 @@ function updateCategoryFilters() {
     
     const managementBtn = document.createElement('button');
     managementBtn.className = 'filter-btn category-management-btn';
-    managementBtn.innerHTML = 'Управление';
+    managementBtn.innerHTML = '<i class="fas fa-cog"></i>';
     managementBtn.title = 'Управление категориями';
     managementBtn.addEventListener('click', showCategoryManagement);
     filterControls.appendChild(managementBtn);
@@ -696,14 +698,14 @@ function showCategoryManagement() {
                         <span class="category-stats">${getHabitsCountByCategory(category.name)} привычек</span>
                     </div>
                     <div class="category-actions">
-                        <button class="action-btn edit-category-btn" data-id="${category.id}" title="Редактировать">✎</button>
-                        <button class="action-btn delete-category-btn" data-id="${category.id}" title="Удалить">🗑</button>
+                        <button class="action-btn edit-category-btn" data-id="${category.id}" title="Редактировать"><i class="fas fa-edit"></i></button>
+                        <button class="action-btn delete-category-btn" data-id="${category.id}" title="Удалить"><i class="fas fa-trash"></i></button>
                     </div>
                 </div>
             `).join('')}
         </div>
         <div class="modal-actions">
-            <button class="add-category-btn">+ Добавить категорию</button>
+            <button class="add-category-btn"><i class="fas fa-plus"></i> Добавить категорию</button>
         </div>
         `
     );
@@ -747,18 +749,18 @@ async function editCategory(categoryId) {
     const modal = createModal(
         'Редактировать категорию',
         `
-        <form id="editCategoryForm">
+        <form id="editCategoryForm" style="max-width: 400px;">
             <div class="form-group">
                 <label>Название категории:</label>
-                <input type="text" id="editCategoryName" value="${category.name}" required>
+                <input type="text" id="editCategoryName" value="${category.name}" required style="width: 100%; padding: 8px; box-sizing: border-box;">
             </div>
             <div class="form-group">
                 <label>Цвет:</label>
-                <input type="color" id="editCategoryColor" value="${category.color}">
+                <input type="color" id="editCategoryColor" value="${category.color}" style="width: 100%; height: 40px; padding: 5px; box-sizing: border-box;">
             </div>
-            <div class="form-actions">
-                <button type="button" onclick="this.closest('.modal').remove()">Отмена</button>
-                <button type="submit">Сохранить</button>
+            <div class="form-actions" style="display: flex; gap: 10px; justify-content: flex-end; margin-top: 15px;">
+                <button type="button" onclick="this.closest('.modal').remove()" style="padding: 8px 16px;">Отмена</button>
+                <button type="submit" style="padding: 8px 16px;">Сохранить</button>
             </div>
         </form>
         `
@@ -917,7 +919,7 @@ function renderHabitsProgressChart(habitsProgress) {
                     <div class="habit-progress-fill" style="width: ${completionRate}%; background: var(--secondary);"></div>
                 </div>
                 <div class="habit-progress-stats">
-                    <span class="streak-info">Серия: ${currentStreak} дн.</span>
+                    <span class="streak-info"><i class="fas fa-fire"></i> Серия: ${currentStreak} дн.</span>
                     <span class="completions-info">${habit.totalCompletions} выполнений</span>
                 </div>
             </div>
