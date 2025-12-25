@@ -1,11 +1,14 @@
 <?php
+
 require_once __DIR__ . '/../config/database.php';
+
 class User {
     public $id;
     public $username;
     public $email;
     public $password_hash;
     public $created_at;
+    
     public static function getById($id) {
         $pdo = Database::getConnection();
         $stmt = $pdo->prepare("SELECT * FROM users WHERE id = ?");
@@ -15,6 +18,7 @@ class User {
         }
         return null;
     }
+    
     public static function getByUsername($username) {
         $pdo = Database::getConnection();
         $stmt = $pdo->prepare("SELECT * FROM users WHERE username = ?");
@@ -24,6 +28,7 @@ class User {
         }
         return null;
     }
+    
     public static function getByEmail($email) {
         $pdo = Database::getConnection();
         $stmt = $pdo->prepare("SELECT * FROM users WHERE email = ?");
@@ -33,12 +38,15 @@ class User {
         }
         return null;
     }
+    
     public static function emailExists($email): bool {
         return self::getByEmail($email) !== null;
     }
+    
     public static function usernameExists($username): bool {
         return self::getByUsername($username) !== null;
     }
+    
     public static function authenticate($username, $password) {
         $pdo = Database::getConnection();
         $stmt = $pdo->prepare("SELECT * FROM users WHERE username = ?");
@@ -50,6 +58,7 @@ class User {
         }
         return null;
     }
+    
     public static function create($username, $email, $password) {
         $pdo = Database::getConnection();
         $password_hash = password_hash($password, PASSWORD_DEFAULT);
@@ -64,6 +73,7 @@ class User {
         }
         return null;
     }
+    
     private static function mapToObject($data) {
         $user = new User();
         $user->id = $data['id'];

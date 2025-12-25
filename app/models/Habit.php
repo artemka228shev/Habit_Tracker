@@ -1,5 +1,7 @@
 <?php
+
 require_once __DIR__ . '/../config/database.php';
+
 class Habit {
     public $id;
     public $user_id;
@@ -8,6 +10,7 @@ class Habit {
     public $target_days;
     public $created_at;
     public $total_completions = 0;
+    
     public static function getByUserId($user_id): array {
         $pdo = Database::getConnection();
         $stmt = $pdo->prepare("
@@ -25,6 +28,7 @@ class Habit {
         }
         return $habits;
     }
+    
     public static function getById($id) {
         $pdo = Database::getConnection();
         $stmt = $pdo->prepare("
@@ -40,6 +44,7 @@ class Habit {
         }
         return null;
     }
+    
     public static function create($user_id, $name, $category, $target_days = 7): ?Habit {
         $pdo = Database::getConnection();
         error_log("Habit::create - попытка создания: user_id=$user_id, name=$name, category=$category, target_days=$target_days");
@@ -84,16 +89,19 @@ class Habit {
         error_log("Habit::create - возвращаем null");
         return null;
     }
+    
     public static function update($id, $habitData): bool {
         $pdo = Database::getConnection();
         $stmt = $pdo->prepare("UPDATE habits SET name = ?, category = ? WHERE id = ?");
         return $stmt->execute([$habitData['name'], $habitData['category'], $id]);
     }
+    
     public static function delete($id): bool {
         $pdo = Database::getConnection();
         $stmt = $pdo->prepare("DELETE FROM habits WHERE id = ?");
         return $stmt->execute([$id]);
     }
+    
     private static function mapToObject($data) {
         $habit = new Habit();
         $habit->id = $data['id'];

@@ -1,5 +1,7 @@
 <?php
+
 require_once __DIR__ . '/../config/database.php';
+
 class Completion {
     public static function getCompletionsByUserId($user_id): array {
         $pdo = Database::getConnection();
@@ -43,6 +45,7 @@ class Completion {
         error_log("getCompletionsByUserId: финальный результат=" . json_encode($completions));
         return $completions;
     }
+    
     public static function addCompletion($habit_id, $date): array {
         $pdo = Database::getConnection();
         try {
@@ -66,6 +69,7 @@ class Completion {
             return ['success' => false, 'error' => 'Ошибка базы данных: ' . $e->getMessage()];
         }
     }
+    
     public static function removeCompletion($habit_id, $date): bool {
         $pdo = Database::getConnection();
         
@@ -100,6 +104,7 @@ class Completion {
         
         return $result && $rowsAffected > 0;
     }
+    
     public static function checkOwnership($habit_id, $user_id): bool {
         $pdo = Database::getConnection();
         error_log("checkOwnership: habit_id=$habit_id, user_id=$user_id");

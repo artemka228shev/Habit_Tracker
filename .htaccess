@@ -1,6 +1,19 @@
 RewriteEngine On
 
-# Если файл или директория не существует, перенаправляем на index.php
-RewriteCond %{REQUEST_FILENAME} !-f
-RewriteCond %{REQUEST_FILENAME} !-d
+RewriteCond %{REQUEST_FILENAME} -f [OR]
+RewriteCond %{REQUEST_FILENAME} -d
+RewriteRule ^ - [L]
+
 RewriteRule ^(.*)$ index.php [QSA,L]
+
+<Files ".htaccess">
+    Order allow,deny
+    Deny from all
+</Files>
+
+<FilesMatch "\.(ini|log|conf|config)$">
+    Order allow,deny
+    Deny from all
+</FilesMatch>
+
+Options -Indexes

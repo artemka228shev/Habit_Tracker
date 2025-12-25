@@ -1,15 +1,11 @@
-<?php
-?>
 <!DOCTYPE html>
 <html lang="ru">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>HabitTracker - Отслеживайте свои привычки</title>
-    <link rel="icon" type="image/png" href="assets/images/Habit Tracker.png">
-    <link rel="shortcut icon" type="image/png" href="assets/images/Habit Tracker.png">
-    <link rel="stylesheet" href="assets/css/reset.css">
-    <link rel="stylesheet" href="assets/css/home.css">
+    <link rel="stylesheet" href="/assets/css/reset.css">
+    <link rel="stylesheet" href="/assets/css/home.css">
     <!-- Font Awesome иконки -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 </head>
@@ -21,7 +17,7 @@
             <div class="home-nav-menu">
                 <a href="#features" class="home-nav-link">Возможности</a>
                 <a href="#about" class="home-nav-link">О проекте</a>
-                <?php if ($user): ?>
+                <?php if (isset($user) && $user): ?>
                     <a href="/dashboard" class="home-nav-btn primary">Личный кабинет</a>
                     <a href="/logout" class="home-nav-btn secondary">Выйти</a>
                 <?php else: ?>
@@ -43,7 +39,7 @@
                     и достигать поставленных целей. Начните свой путь к самосовершенствованию сегодня.
                 </p>
                 <div class="home-hero-buttons">
-                    <?php if ($user): ?>
+                    <?php if (isset($user) && $user): ?>
                         <a href="/dashboard" class="home-btn primary">Перейти к трекеру</a>
                         <a href="#features" class="home-btn secondary">Узнать больше</a>
                     <?php else: ?>
@@ -241,7 +237,7 @@
                 </div>
                 <div class="home-footer-section">
                     <h4>Аккаунт</h4>
-                    <?php if ($user): ?>
+                    <?php if (isset($user) && $user): ?>
                         <a href="/dashboard">Личный кабинет</a>
                         <a href="/logout">Выйти</a>
                     <?php else: ?>
@@ -257,11 +253,11 @@
                 </div>
             </div>
             <div class="home-footer-bottom">
-                <p>&copy; 2025 HabitTracker. Все права защищены.</p>
+                <p>© 2025 HabitTracker. Все права защищены.</p>
             </div>
         </div>
     </footer>
     <script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
-    <script src="assets/js/home.js"></script>
+    <script src="/assets/js/home.js"></script>
 </body>
 </html>

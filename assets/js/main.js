@@ -391,14 +391,13 @@ function createNewCategory() {
         return;
     }
     
-    const icon = '<i class="fas fa-folder"></i> Категория';
     const color = '#' + Math.floor(Math.random()*16777215).toString(16).padStart(6, '0');
-    addCategory(name.trim(), icon, color);
+    addCategory(name.trim(), color);
 }
 
-async function addCategory(name, icon, color) {
+async function addCategory(name, color) {
     try {
-        const result = await postRequest('categories', { name, color, icon });
+        const result = await postRequest('categories', { name, color });
         
         if (result.success) {
             await loadCategories();
